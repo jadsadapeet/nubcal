@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { parseFallbackModels } from './calorie/models.js';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -8,6 +9,10 @@ function required(name: string): string {
   return value;
 }
 
+// No default: an alias like gemini-flash-latest can silently move to a model the free tier doesn't cover.
+const geminiModel = required('GEMINI_MODEL').trim();
+if (!geminiModel) throw new Error('Missing environment variable: GEMINI_MODEL');
+
 export const config = {
   port: Number(process.env.PORT ?? 8080),
   line: {
@@ -16,12 +21,9 @@ export const config = {
   },
   gemini: {
     apiKey: required('GEMINI_API_KEY'),
-    model: process.env.GEMINI_MODEL ?? 'gemini-flash-latest',
+    model: geminiModel,
     // comma-separated, tried in order when the main model is overloaded
-    fallbackModels: (process.env.GEMINI_FALLBACK_MODELS ?? '')
-      .split(',')
-      .map((m) => m.trim())
-      .filter(Boolean),
+    fallbackModels: parseFallbackModels(geminiModel, process.env.GEMINI_FALLBACK_MODELS),
   },
   supabase: {
     url: required('SUPABASE_URL'),
