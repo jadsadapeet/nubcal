@@ -12,7 +12,10 @@ src/
   line/messages.ts    Flex Message + Quick Reply
   calorie/types.ts    interface CalorieEstimator + validate JSON
   calorie/gemini.ts   Gemini adapter (สลับ provider ได้ด้วยการเขียน class ใหม่)
+  calorie/models.ts   อ่านรายชื่อรุ่น fallback จาก GEMINI_FALLBACK_MODELS
+  image/resize.ts     ย่อรูปด้วย sharp ก่อนส่ง LLM
   db/meals.ts         Supabase: บันทึกมื้อ, แก้ค่า, สรุปรายวัน (เวลาไทย)
+  timing.ts           log เวลาของแต่ละขั้นต่อหนึ่ง request
 supabase/schema.sql   ตาราง meal_logs
 ```
 
@@ -63,8 +66,9 @@ vercel deploy --prod
 
 ค่าที่ AI ประมาณ (`estimated_kcal`) จะไม่ถูกเขียนทับ ค่าที่ผู้ใช้แก้จะเก็บแยกไว้ ใช้คู่กันเป็น dataset วัดความแม่นยำ
 
+ก่อนส่งรูปให้ Gemini ระบบจะย่อรูปด้วย `sharp` (`src/image/resize.ts`): หมุนตาม EXIF, ย่อให้ด้านยาวสุดไม่เกิน 1024 px (ไม่ขยายรูปเล็ก) และแปลงเป็น JPEG quality 80 เพื่อลด token และขนาด upload ถ้า `sharp` อ่านรูปไม่ได้จะส่งรูปต้นฉบับแทน
+
 ## ข้อจำกัดที่รู้อยู่แล้ว
 
-- ยังไม่ resize รูปก่อนส่ง LLM ตอน scale ควรเพิ่ม `sharp` เพื่อลด token
 - ยังไม่มี rate limit ต่อ user
 - ถ้า reply token หมดอายุจะ fallback ไปใช้ Push Message ซึ่งกินโควตาของ OA
