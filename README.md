@@ -12,14 +12,17 @@ src/
   line/messages.ts    Flex Message + Quick Reply
   calorie/types.ts    interface CalorieEstimator + validate JSON
   calorie/gemini.ts   Gemini adapter (สลับ provider ได้ด้วยการเขียน class ใหม่)
+  calorie/models.ts   อ่านรายชื่อรุ่น fallback จาก GEMINI_FALLBACK_MODELS
+  image/resize.ts     ย่อรูปด้วย sharp ก่อนส่ง LLM
   db/meals.ts         Supabase: บันทึกมื้อ, แก้ค่า, สรุปรายวัน (เวลาไทย)
+  timing.ts           log เวลาของแต่ละขั้นต่อหนึ่ง request
 supabase/schema.sql   ตาราง meal_logs
 ```
 
 ## Setup
 
 1. **Supabase**: สร้าง project แล้วรัน `supabase/schema.sql` ใน SQL Editor จากนั้นคัดลอก Project URL และ `service_role` key
-2. **Gemini**: สร้าง API key ใน Google AI Studio และตรวจชื่อรุ่น Flash ล่าสุดเพื่อใส่ `GEMINI_MODEL`
+2. **Gemini**: สร้าง API key ใน Google AI Studio และตรวจชื่อรุ่น Flash ล่าสุดเพื่อใส่ `GEMINI_MODEL` (ใส่ `GEMINI_FALLBACK_MODELS` เพิ่มได้ ดูหัวข้อ Gemini fallback)
 3. **LINE**:
    - สร้าง Messaging API channel ใน LINE Developers Console แล้วคัดลอก Channel secret และออก Channel access token (long-lived)
    - ใน LINE Official Account Manager ให้ปิด Auto-reply และ Greeting message
@@ -63,8 +66,22 @@ vercel deploy --prod
 
 ค่าที่ AI ประมาณ (`estimated_kcal`) จะไม่ถูกเขียนทับ ค่าที่ผู้ใช้แก้จะเก็บแยกไว้ ใช้คู่กันเป็น dataset วัดความแม่นยำ
 
+ก่อนส่งรูปให้ Gemini ระบบจะย่อรูปด้วย `sharp` (`src/image/resize.ts`): หมุนตาม EXIF, ย่อให้ด้านยาวสุดไม่เกิน 1024 px (ไม่ขยายรูปเล็ก) และแปลงเป็น JPEG quality 80 เพื่อลด token และขนาด upload ถ้า `sharp` อ่านรูปไม่ได้จะส่งรูปต้นฉบับแทน
+
+## Gemini fallback
+
+ตั้ง `GEMINI_FALLBACK_MODELS` เป็นรายชื่อรุ่นคั่นด้วย comma (เช่น `gemini-3.8-flash,gemini-3.5-flash-lite`) ระบบจะลองรุ่นใน `GEMINI_MODEL` ก่อน แล้วไล่ไปตามลำดับในรายการนี้ (ชื่อว่าง ชื่อซ้ำ และชื่อที่ซ้ำกับรุ่นหลักจะถูกตัดออก) ไม่ตั้งก็ได้ ถ้าไม่ตั้งจะใช้รุ่นหลักรุ่นเดียว
+
+| Gemini ตอบกลับ | ระบบทำ |
+| --- | --- |
+| 503 (model overloaded) | รอ 1.5 วินาทีแล้วลองรุ่นเดิมอีกครั้ง ถ้ายังไม่ได้ค่อยไปรุ่นถัดไป |
+| 429 (โควตาหมด) | ข้ามไปรุ่นถัดไปทันที ไม่ retry เพราะจะเปลืองโควตา |
+| timeout เกิน 20 วินาที | ข้ามไปรุ่นถัดไปทันที |
+| error อื่น | หยุดเลย ไม่ลองรุ่นอื่น |
+
+ถ้าทุกรุ่นใช้ไม่ได้ bot จะตอบผู้ใช้ว่าวิเคราะห์รูปไม่สำเร็จ รุ่นที่ตอบได้จริงจะถูกบันทึกไว้ในคอลัมน์ `model` ของมื้อนั้น
+
 ## ข้อจำกัดที่รู้อยู่แล้ว
 
-- ยังไม่ resize รูปก่อนส่ง LLM ตอน scale ควรเพิ่ม `sharp` เพื่อลด token
 - ยังไม่มี rate limit ต่อ user
 - ถ้า reply token หมดอายุจะ fallback ไปใช้ Push Message ซึ่งกินโควตาของ OA
