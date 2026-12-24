@@ -1,6 +1,6 @@
 # Photo calorie estimate
 
-A user sends a food photo. The bot replies with a Flex card listing each dish, its grams and kcal, and the total, plus quick-reply buttons to correct it. It stores the AI's estimate as a meal. Non-food photos and illustrations or screenshots get a polite rejection and nothing is stored. When Gemini is overloaded or out of quota, the bot falls back through the configured models. When every model fails, the user gets a failure message.
+A user sends a food photo. The bot replies with a Flex card listing each dish, its grams and kcal, the meal total and today's total, plus footer buttons to confirm or correct it. It stores the AI's estimate as a meal. Non-food photos and illustrations or screenshots get a polite rejection and nothing is stored. When Gemini is overloaded or out of quota, the bot falls back through the configured models. When every model fails, the user gets a failure message.
 
 ## Sub-features
 
@@ -21,7 +21,7 @@ Preconditions:
 
 - Doctor is all `OK`, and the run user has no rows.
 
-- **Send a food photo.** Run `node $V send image`. The `REPLY` is a `flex` message with `altText` `ประมาณ 690 kcal`, rows `ข้าวกะเพราหมูสับ 350 g 580 kcal` and `ไข่ดาว 50 g 110 kcal`, and 4 quick-reply items. The first 3 carry `meal=<id>`.
+- **Send a food photo.** Run `node $V send image`. The `REPLY` is a `flex` message with `altText` `ประมาณ 690 kcal`, rows `ข้าวกะเพราหมูสับ 350 g 580` and `ไข่ดาว 50 g 110`, a `วันนี้ 1 มื้อ` strip, 4 footer buttons that all carry `meal=<id>`, and a `สรุปวันนี้` quick reply. The mascot image is missing locally because it needs `VERCEL_PROJECT_PRODUCTION_URL`.
 - **Confirm it was stored.** Run `node $V db rows --save photo-ok`. There is one row with `estimated_kcal: 690`, `corrected_kcal: null`, `is_wrong_dish: false`, and `model` set to the first configured model. Its `id` equals the `meal=` in the buttons.
 - **Confirm the resize.** Read the last line of `gemini-calls.jsonl`. It shows `"width":1024,"height":768` for the 1600×1200 fixture.
 - **Not food.** Run `node $V send image --gemini not-food`. The reply is the text `รูปนี้ดูไม่เหมือนอาหาร ลองถ่ายใหม่ให้เห็นจานชัด ๆ นะ`, and `db rows` shows no new row.

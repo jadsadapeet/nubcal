@@ -73,7 +73,7 @@ Doctor is read-only. Run it first, and again whenever something looks off. Every
 
 ```bash
 node $V send text "สรุปวันนี้"                              # text message
-node $V send postback "action=adjust&meal=<id>&factor=0.75"  # quick-reply button
+node $V send postback "action=adjust&meal=<id>&factor=0.75"  # card button
 node $V send follow                                          # add friend
 node $V send image [path.jpg] [--gemini 503,food]            # photo; default fixtures/meal.jpg, 1600x1200
 node $V db seed 400                                          # insert a meal for the run user, prints its id

@@ -26,7 +26,11 @@ export async function saveMeal(lineUserId: string, result: EstimateResult): Prom
   return data.id as string;
 }
 
-/** Scales the AI estimate (e.g. 0.75 = smaller portion). Scoped to the owner so one user can't edit another's meal. */
+/**
+ * Scales the AI estimate (e.g. 0.75 = smaller portion, 1 = confirmed as is). Also clears is_wrong_dish: the
+ * card's buttons stay on screen, so the last press wins and the meal counts again.
+ * Scoped to the owner so one user can't edit another's meal.
+ */
 export async function adjustMeal(lineUserId: string, mealId: string, factor: number): Promise<number | null> {
   const { data, error } = await supabase
     .from('meal_logs')
@@ -40,7 +44,7 @@ export async function adjustMeal(lineUserId: string, mealId: string, factor: num
   const corrected = Math.round(data.estimated_kcal * factor);
   const { error: updateError } = await supabase
     .from('meal_logs')
-    .update({ corrected_kcal: corrected })
+    .update({ corrected_kcal: corrected, is_wrong_dish: false })
     .eq('id', mealId)
     .eq('line_user_id', lineUserId);
   if (updateError) throw updateError;
