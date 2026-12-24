@@ -2,6 +2,42 @@
 
 LINE chatbot ที่รับรูปอาหารแล้วประมาณแคลอรี่ด้วย Vision LLM (Gemini) และบันทึกลง Supabase
 
+<p align="center">
+  <img src="docs/flex-card.png" width="320" alt="การ์ดผลแคลน้องแคล: มื้อนี้ประมาณ 580 kcal แยกเป็นข้าวสวย กะเพราไก่ ไข่ดาว พร้อมยอดรวมของวันและปุ่มแก้ค่า 4 ปุ่ม">
+  <br>
+  <sub>การ์ดผลแคลที่ bot ตอบกลับ (ภาพจำลองจาก Flex Message ในโค้ด ตัวเลขเป็นตัวอย่าง)</sub>
+</p>
+
+## Architecture
+
+```mermaid
+flowchart TB
+    user(["ผู้ใช้ LINE"])
+    line["LINE Platform<br/>Messaging API"]
+    subgraph vercel["Vercel Function (Express, region sin1)"]
+        webhook["POST /webhook<br/>ตรวจ signature แล้วตอบ 200 ทันที"]
+        handler["handleEvent<br/>ทำงานต่อใน waitUntil"]
+        resize["ย่อรูปด้วย sharp<br/>ไม่เกิน 1024 px"]
+        estimator["CalorieEstimator<br/>fallback + ตรวจ JSON"]
+    end
+    gemini["Gemini API<br/>3 รุ่นสำรองกัน"]
+    db[("Supabase<br/>meal_logs")]
+
+    user -->|"รูปอาหาร / ปุ่ม / ข้อความ"| line
+    line -->|"webhook"| webhook
+    webhook --> handler
+    handler -->|"รูป"| resize
+    resize --> estimator
+    estimator <-->|"รูป / รายการอาหาร"| gemini
+    handler <-->|"บันทึก แก้ค่า สรุปวัน"| db
+    handler -->|"Flex Message"| line
+```
+
+- **ตอบ 200 ก่อน แล้วค่อยประมวลผล:** LINE ไม่ต้องรอ LLM และ `waitUntil()` กันไม่ให้ Vercel หยุด function กลางทาง
+- **แยก LLM ไว้หลัง interface:** `CalorieEstimator` ทำให้เปลี่ยน provider ได้โดยไม่แตะ handler
+- **ไม่เชื่อ output ของ LLM ตรง ๆ:** ทุกคำตอบผ่าน `parseEstimate()` ก่อนบันทึกหรือส่งให้ผู้ใช้
+- **เก็บค่าของ AI แยกจากค่าที่ผู้ใช้แก้:** ใช้เทียบเพื่อวัดความแม่นยำของแต่ละรุ่นได้
+
 ## โครงสร้าง
 
 ```
