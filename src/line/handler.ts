@@ -54,7 +54,12 @@ async function handleImage(event: webhook.MessageEvent, userId: string, estimato
     }
 
     const mealId = await timing.step('db', () => saveMeal(userId, result));
-    await timing.step('reply', () => send(event.replyToken, userId, [msg.estimateMessage(result.estimate, mealId)]));
+    // the card still goes out if today's total can't be loaded
+    const today = await timing.step('today', () => todaySummary(userId)).catch((err: unknown) => {
+      console.warn('today summary failed', err);
+      return undefined;
+    });
+    await timing.step('reply', () => send(event.replyToken, userId, [msg.estimateMessage(result.estimate, mealId, today)]));
   } catch (err) {
     console.error('image handling failed', err);
     await timing.step('reply', () => send(event.replyToken, userId, [msg.FAILED]));
@@ -73,6 +78,11 @@ async function handlePostback(event: webhook.PostbackEvent, userId: string): Pro
     if (!Number.isFinite(factor) || factor <= 0 || factor > 3) return;
     const corrected = await adjustMeal(userId, mealId, factor);
     const reply = corrected === null ? msg.FAILED : msg.text(`แก้เป็นประมาณ ${corrected} kcal แล้ว`);
+    await send(event.replyToken, userId, [reply]);
+  } else if (params.get('action') === 'confirm') {
+    // corrected_kcal = estimated_kcal marks a meal the user confirmed; null means they never answered
+    const confirmed = await adjustMeal(userId, mealId, 1);
+    const reply = confirmed === null ? msg.FAILED : msg.text(`บันทึกแล้ว มื้อนี้ ${confirmed} kcal`);
     await send(event.replyToken, userId, [reply]);
   } else if (params.get('action') === 'wrong') {
     const ok = await markWrongDish(userId, mealId);

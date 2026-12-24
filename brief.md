@@ -84,7 +84,7 @@ vercel.json           regions: sin1
 ## Data rules
 
 - `estimated_kcal` = ค่าที่ AI ประมาณ **ห้ามเขียนทับ** เพราะใช้วัดความแม่นยำ
-- `corrected_kcal` = ค่าที่ผู้ใช้แก้ (Quick Reply ×0.75 / ×1.25), `is_wrong_dish` = ผู้ใช้บอกว่าผิดเมนู
+- `corrected_kcal` = ค่าที่ผู้ใช้แก้ (ปุ่มในการ์ด: ×0.75 / ×1.25 / "ใช่เลย" = เท่าค่า AI) ถ้าเป็น null คือผู้ใช้ยังไม่ตอบ, `is_wrong_dish` = ผู้ใช้บอกว่าผิดเมนู กดปุ่มอื่นทีหลังจะล้างค่านี้
 - ทุก query ที่แก้ข้อมูลต้อง filter ด้วย `line_user_id` ด้วย (กันผู้ใช้แก้มื้อของคนอื่น)
 - เก็บ `model`, `input_tokens`, `output_tokens` ทุกครั้ง
 - "วันนี้" คิดตามเวลา Asia/Bangkok (UTC+7)
